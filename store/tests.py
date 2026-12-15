@@ -5,11 +5,12 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.exceptions import ValidationError
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from carts.models import CartItem
-from .models import Category, Product, ProductImage
+from .models import Category, Product, ProductImage, ReviewRating
 
 
 class SearchTests(TestCase):
@@ -394,3 +395,109 @@ class ProductDescriptionAndStockTests(TestCase):
         response = self.add_product()
         self.assertContains(response, 'Out of stock')
         self.assertFalse(CartItem.objects.filter(product=self.product).exists())
+
+
+class ProductReviewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.category = Category.objects.create(name='Test category', slug='test-category')
+        cls.product = Product.objects.create(
+            name='Review test product', price='25.00', category=cls.category,
+        )
+        cls.user = get_user_model().objects.create_user(username='reviewer', password='test-password-123')
+        cls.other_user = get_user_model().objects.create_user(username='other-reviewer', password='test-password-123')
+
+    def review_url(self):
+        return reverse('submit_review', args=[self.product.pk])
+
+    def test_product_page_shows_guest_message_and_no_reviews_state(self):
+        response = self.client.get(reverse('product_detail', args=[self.product.pk]))
+        self.assertContains(response, 'You must login first to submit a review.')
+        self.assertContains(response, reverse('signin'))
+        self.assertContains(response, 'No reviews for this product yet.')
+        self.assertContains(response, 'No ratings yet')
+        self.assertEqual(response.context['product'].average_rating, None)
+        self.assertEqual(response.context['product'].review_count, 0)
+
+    def test_authenticated_user_can_submit_review_and_ip_is_saved(self):
+        self.client.force_login(self.user)
+        response = self.client.post(self.review_url(), {
+            'rating': '5', 'title': 'Excellent', 'review': 'Works exactly as described.',
+        }, REMOTE_ADDR='203.0.113.9')
+        self.assertRedirects(response, reverse('product_detail', args=[self.product.pk]))
+        review = ReviewRating.objects.get(product=self.product)
+        self.assertEqual(review.user, self.user)
+        self.assertEqual(review.rating, 5)
+        self.assertEqual(review.ip, '203.0.113.9')
+        self.assertEqual(review.title, 'Excellent')
+
+    def test_repeat_submission_updates_the_existing_review(self):
+        self.client.force_login(self.user)
+        payload = {'rating': '3', 'title': 'First title', 'review': 'First review.'}
+        self.client.post(self.review_url(), payload)
+        payload.update({'rating': '4', 'title': 'Updated title', 'review': 'Updated review.'})
+        response = self.client.post(self.review_url(), payload)
+        self.assertRedirects(response, reverse('product_detail', args=[self.product.pk]))
+        self.assertEqual(ReviewRating.objects.filter(product=self.product, user=self.user).count(), 1)
+        review = ReviewRating.objects.get(product=self.product, user=self.user)
+        self.assertEqual(review.title, 'Updated title')
+        self.assertEqual(review.rating, 4)
+
+    def test_invalid_rating_and_missing_required_fields_are_rejected(self):
+        self.client.force_login(self.user)
+        response = self.client.post(self.review_url(), {
+            'rating': '6', 'title': '', 'review': 'x' * 501,
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(ReviewRating.objects.count(), 0)
+        self.assertContains(response, 'Select a valid choice', status_code=400)
+        self.assertContains(response, 'This field is required', status_code=400)
+        self.assertContains(response, 'Ensure this value has at most 500 characters', status_code=400)
+
+    def test_average_rating_and_review_count_appear_on_cards_and_detail(self):
+        ReviewRating.objects.create(product=self.product, user=self.user, title='Good', review='Good.', rating=5, ip='127.0.0.1')
+        ReviewRating.objects.create(product=self.product, user=self.other_user, title='Okay', review='Okay.', rating=4, ip='127.0.0.2')
+        listing = self.client.get(reverse('store'))
+        listed_product = next(product for product in listing.context['products'] if product.pk == self.product.pk)
+        self.assertEqual(listed_product.average_rating, 4.5)
+        self.assertEqual(listed_product.review_count, 2)
+        self.assertContains(listing, '4.5/5')
+        detail = self.client.get(reverse('product_detail', args=[self.product.pk]))
+        self.assertEqual(detail.context['product'].average_rating, 4.5)
+        self.assertContains(detail, '4.5/5')
+        self.assertContains(detail, 'Good')
+        self.assertContains(detail, 'other-reviewer')
+
+    def test_guest_post_redirects_to_login_and_get_is_not_allowed(self):
+        response = self.client.post(self.review_url(), {'rating': '5', 'title': 'Good', 'review': 'Good.'})
+        self.assertRedirects(response, f"{reverse('signin')}?next={reverse('product_detail', args=[self.product.pk])}")
+        self.assertEqual(ReviewRating.objects.count(), 0)
+        self.assertEqual(self.client.get(self.review_url()).status_code, 405)
+
+    def test_review_submission_requires_csrf(self):
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.user)
+        response = csrf_client.post(self.review_url(), {'rating': '5', 'title': 'Good', 'review': 'Good.'})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(ReviewRating.objects.count(), 0)
+
+    def test_invalid_rating_cannot_pass_model_validation(self):
+        review = ReviewRating(product=self.product, user=self.user, title='Bad', review='Bad.', rating=5.5, ip='127.0.0.1')
+        with self.assertRaises(ValidationError):
+            review.full_clean()
+
+    def test_review_submission_keeps_existing_gallery_images(self):
+        product = Product.objects.create(
+            name='Apple watch', description='Black smartwatch with a digital display.',
+            category=self.category, price='59.00', image='7.jpg',
+        )
+        detail_url = reverse('product_detail', args=[product.pk])
+        before = self.client.get(detail_url)
+        self.assertEqual(len(before.context['gallery_images']), 3)
+
+        self.client.force_login(self.user)
+        self.client.post(reverse('submit_review', args=[product.pk]), {
+            'rating': '5', 'title': 'Looks good', 'review': 'The gallery should remain available.',
+        })
+        after = self.client.get(detail_url)
+        self.assertEqual(len(after.context['gallery_images']), 3)

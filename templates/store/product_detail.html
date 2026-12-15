@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block extra_css %}<link href="{% static 'css/product-gallery.css' %}" rel="stylesheet">{% endblock %}
+{% load review_tags %}
+{% block extra_css %}<link href="{% static 'css/product-gallery.css' %}" rel="stylesheet"><link href="{% static 'css/product-reviews.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
 <section class="section-pagetop bg">
     <div class="container">
@@ -15,9 +16,7 @@
 </section>
 <section class="section-content padding-y">
     <div class="container">
-        {% for message in messages %}
-        <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
-        {% endfor %}
+        {% for message in messages %}<div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>{% endfor %}
         <article class="card">
             <div class="row no-gutters">
                 <div class="col-md-6 border-right p-4 text-center">
@@ -41,13 +40,10 @@
                     <div class="card-body p-4">
                         <h1 class="h3">{{ product.name }}</h1>
                         <p class="text-muted">{{ product.category.name }}</p>
+                        {% product_rating product.average_rating product.review_count %}
                         <p class="h4 mb-4">${{ product.price }}</p>
                         <h2 class="h5">Description</h2>
-                        {% if product.description %}
-                        <div>{{ product.description|linebreaks }}</div>
-                        {% else %}
-                        <p class="text-muted">No description available yet.</p>
-                        {% endif %}
+                        {% if product.description %}<div>{{ product.description|linebreaks }}</div>{% else %}<p class="text-muted">No description available yet.</p>{% endif %}
                         <hr>
                         <p>Stock: {{ product.remaining_stock }} available to add</p>
                         {% if product.cart_quantity %}<p class="text-muted">In your cart: {{ product.cart_quantity }}</p>{% endif %}
@@ -63,7 +59,73 @@
                 </div>
             </div>
         </article>
+
+        <section class="product-reviews mt-5" id="reviews" aria-labelledby="reviews-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <h2 class="h4 mb-2" id="reviews-heading">Customer reviews</h2>
+
+            </div>
+            <div class="review-form-card mb-4">
+                {% if user.is_authenticated %}
+                <h3 class="h5">{% if review_form.instance.pk %}Update your review{% else %}Write a review{% endif %}</h3>
+                <p class="text-muted">Share your experience with this product.</p>
+                <form method="post" action="{% url 'submit_review' product.id %}" class="review-form" data-review-rating>
+                    {% csrf_token %}
+                    <fieldset class="form-group">
+                        <legend class="review-rating-legend">Your rating <span class="text-danger">*</span></legend>
+                        <div class="review-rating-options" role="radiogroup" aria-label="Select a rating from one to five stars">
+                            {% for radio in review_form.rating %}
+                            <label class="review-rating-option" title="{{ radio.choice_label }}">
+                                {{ radio.tag }}
+                                <span class="review-choice-star" aria-hidden="true">★</span>
+                                <span class="sr-only">{{ radio.choice_label }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <output class="review-rating-output" data-rating-output aria-live="polite">Choose 1–5 stars</output>
+                        {% for error in review_form.rating.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
+                    </fieldset>
+                    <div class="form-group">
+                        <label for="{{ review_form.title.id_for_label }}">Review title <span class="text-danger">*</span></label>
+                        {{ review_form.title }}
+                        {% for error in review_form.title.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ review_form.review.id_for_label }}">Your review <span class="text-danger">*</span></label>
+                        {{ review_form.review }}
+                        <small class="form-text text-muted">Up to 500 characters.</small>
+                        {% for error in review_form.review.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-primary">{% if review_form.instance.pk %}Update review{% else %}Submit review{% endif %}</button>
+                </form>
+                {% else %}
+                <h3 class="h5">Sign in to review this product</h3>
+                <p class="mb-0">You must login first to submit a review. <a href="{% url 'signin' %}?next={{ request.get_full_path|urlencode }}">Log in</a></p>
+                {% endif %}
+            </div>
+
+            <div class="review-list">
+                {% for review in reviews %}
+                <article class="review-item">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start">
+                        <div>
+                            <h3 class="h6 mb-1">{{ review.title }}</h3>
+                            <p class="review-author mb-2">By {{ review.user.username }}</p>
+                        </div>
+                        <div class="review-meta text-md-right">
+                            {% rating_stars review.rating %}
+                            <time class="d-block text-muted small" datetime="{{ review.created_date|date:'c' }}">{{ review.created_date|date:'M j, Y' }}</time>
+                        </div>
+                    </div>
+                    <p class="review-copy mb-0">{{ review.review|linebreaksbr }}</p>
+                </article>
+                {% empty %}
+                <p class="text-muted no-reviews">No reviews for this product yet.</p>
+                {% endfor %}
+            </div>
+        </section>
     </div>
 </section>
 <script src="{% static 'js/product-gallery.js' %}" defer></script>
+<script src="{% static 'js/product-reviews.js' %}" defer></script>
 {% endblock %}

@@ -1,0 +1,7 @@
+{% load review_tags %}
+<div class="product-rating" aria-label="{% if rating_value != None %}Rated {{ rating_text }} from {{ review_count }} reviews{% else %}No ratings yet{% endif %}">
+    {% rating_stars rating_value %}
+    {% if rating_value != None %}<span class="rating-average">{{ rating_text }}</span>{% endif %}
+    <span class="rating-count">({{ review_count }} {% if review_count == 1 %}review{% else %}reviews{% endif %})</span>
+    {% if rating_value == None %}<span class="rating-empty-label">No ratings yet</span>{% endif %}
+</div>

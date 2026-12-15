@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.templatetags.static import static
 
@@ -34,3 +36,22 @@ class ProductImage(models.Model):
 
     def __str__(self):
         return self.caption or f'{self.product.name} photo'
+
+
+class ReviewRating(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='product_reviews')
+    title = models.CharField(max_length=100)
+    review = models.TextField(max_length=500)
+    rating = models.FloatField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    created_date = models.DateTimeField(auto_now_add=True)
+    ip = models.CharField(max_length=100)
+
+    class Meta:
+        ordering = ('-created_date', '-pk')
+        constraints = [
+            models.UniqueConstraint(fields=('product', 'user'), name='unique_product_review_per_user'),
+        ]
+
+    def __str__(self):
+        return f'{self.product.name}: {self.rating:g}/5 by {self.user.username}'

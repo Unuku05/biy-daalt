@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load review_tags %}
 {% block content %}
 <!-- ========================= SECTION PAGETOP ========================= -->
 <section class="section-pagetop bg">
@@ -136,6 +137,7 @@
                 <div class="fix-height">
                     <a href="{% url 'product_detail' product.id %}" class="title">{{ product.name }}</a>
                     <div class="price-wrap mt-2"><span class="price">${{ product.price }}</span></div>
+                    {% product_rating product.average_rating product.review_count %}
                 </div>
                 <a href="{% url 'product_detail' product.id %}" class="btn btn-block btn-outline-primary mb-2">View details</a>
                 <form method="post" action="{% url 'add_cart' product.id %}">

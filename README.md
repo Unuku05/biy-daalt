@@ -69,6 +69,14 @@ Run checks:
 ./.venv/Scripts/python.exe manage.py test
 ```
 
+## Product reviews and ratings
+
+Product detail pages include a 1–5 star review form and the product's review list.
+Signed-in users can submit one review per product and edit their existing review;
+guests see a sign-in link. Titles are limited to 100 characters and review text to
+500 characters. Average rating and review count appear on the store cards and
+product detail page. The `ReviewRating` table was added in migration
+`store/migrations/0005_reviewrating.py`.
 ## Deploy to Render
 
 The repository includes a Render Blueprint (`render.yaml`) for a Django web
