@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_css %}<link href="{% static 'css/product-gallery.css' %}" rel="stylesheet">{% endblock %}
+{% block content %}
+<section class="section-pagetop bg">
+    <div class="container">
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{% url 'store' %}">Store</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'store_by_category' product.category.slug %}">{{ product.category.name }}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+            </ol>
+        </nav>
+    </div>
+</section>
+<section class="section-content padding-y">
+    <div class="container">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
+        {% endfor %}
+        <article class="card">
+            <div class="row no-gutters">
+                <div class="col-md-6 border-right p-4 text-center">
+                    <div class="product-gallery" data-product-gallery>
+                        <button type="button" class="product-gallery-view" aria-label="Zoom product image" aria-pressed="false">
+                            <img src="{{ product.image_url }}" alt="{{ product.name }}" class="product-gallery-image">
+                        </button>
+                        <small class="text-muted d-block mt-2">Hover to zoom. Tap or press Enter to toggle zoom.</small>
+                        {% if gallery_images|length > 1 %}
+                        <div class="product-gallery-thumbnails mt-3" role="group" aria-label="Product photos">
+                            {% for photo in gallery_images %}
+                            <button type="button" class="product-gallery-thumbnail" data-image-src="{{ photo.url }}" data-image-alt="{{ photo.alt }}" aria-label="View photo {{ forloop.counter }}: {{ photo.alt }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                                <img src="{{ photo.url }}" alt="{{ photo.alt }}" loading="lazy">
+                            </button>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card-body p-4">
+                        <h1 class="h3">{{ product.name }}</h1>
+                        <p class="text-muted">{{ product.category.name }}</p>
+                        <p class="h4 mb-4">${{ product.price }}</p>
+                        <h2 class="h5">Description</h2>
+                        {% if product.description %}
+                        <div>{{ product.description|linebreaks }}</div>
+                        {% else %}
+                        <p class="text-muted">No description available yet.</p>
+                        {% endif %}
+                        <hr>
+                        <p>Stock: {{ product.remaining_stock }} available to add</p>
+                        {% if product.cart_quantity %}<p class="text-muted">In your cart: {{ product.cart_quantity }}</p>{% endif %}
+                        <form method="post" action="{% url 'add_cart' product.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-primary" {% if product.remaining_stock == 0 %}disabled{% endif %}>
+                                {% if product.stock == 0 %}Out of stock{% elif product.remaining_stock == 0 %}Stock limit reached{% else %}<i class="fa fa-shopping-cart"></i> Add to Cart{% endif %}
+                            </button>
+                        </form>
+                        <a href="{% url 'store' %}" class="d-inline-block mt-3">Continue shopping</a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+<script src="{% static 'js/product-gallery.js' %}" defer></script>
+{% endblock %}

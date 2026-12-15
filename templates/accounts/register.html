@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-content padding-y">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                {% include 'includes/alert.html' %}
+                <article class="card">
+                    <div class="card-body p-4">
+                        <h1 class="h3 mb-4">Sign up</h1>
+                        
+                        <form method="post" action="{% url 'register' %}">
+                            {% csrf_token %}
+                            {% include 'includes/form_fields.html' with form=form %}
+                            <small class="text-muted d-block mb-3">Use at least 8 characters. Avoid common, entirely numeric passwords or passwords similar to your personal details.</small>
+                            <button type="submit" class="btn btn-primary btn-block">Register</button>
+                        </form>
+                    </div>
+                </article>
+                <p class="text-center mt-3">Already have an account? <a href="{% url 'signin' %}">Sign in</a></p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

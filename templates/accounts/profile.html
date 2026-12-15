@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-content padding-y">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                {% include 'includes/alert.html' %}
+                <article class="card">
+                    <div class="card-body p-4">
+                        <h1 class="h3 mb-3">My profile</h1>
+                        <p class="text-muted">Complete your details here. You can sign in with either contact once it is saved. Keep at least one email address or phone number.</p>
+                        {% if user.account.pro_image %}<img src="{{ user.account.pro_image.url }}" alt="Your profile photo" class="rounded-circle mb-3" width="96" height="96" style="object-fit: cover;">{% endif %}
+                        <form method="post" action="{% url 'profile' %}" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            {% include 'includes/form_fields.html' with form=form %}
+                            {% include 'includes/form_fields.html' with form=account_form %}
+                            <button type="submit" class="btn btn-primary btn-block">Save profile</button>
+                        </form>
+                        <a href="{% url 'store' %}" class="d-inline-block mt-3">Continue shopping</a>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

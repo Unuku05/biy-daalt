@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<!-- ========================= SECTION PAGETOP ========================= -->
+<section class="section-pagetop bg">
+<div class="container">
+	<h2 class="title-page">{% if is_search %}Search Result{% if keyword %}: '{{ keyword }}'{% endif %}{% else %}Our Store{% endif %}</h2>
+	
+</div> <!-- container //  -->
+</section>
+<!-- ========================= SECTION INTRO END// ========================= -->
+
+<!-- ========================= SECTION CONTENT ========================= -->
+<section class="section-content padding-y">
+<div class="container">
+
+{% for message in messages %}
+<div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
+{% endfor %}
+{% for error in price_errors %}
+<div class="alert alert-danger" role="alert">{{ error }}</div>
+{% endfor %}
+
+<div class="row">
+	<aside class="col-md-3">
+		
+<div class="card">
+	<article class="filter-group">
+		<header class="card-header">
+			<a href="#" data-toggle="collapse" data-target="#collapse_1" aria-expanded="true" class="">
+				<i class="icon-control fa fa-chevron-down"></i>
+				<h6 class="title">Categories</h6>
+			</a>
+		</header>
+		<div class="filter-content collapse show" id="collapse_1" style="">
+			<div class="card-body">
+				
+				<ul class="list-menu">
+    <li><a href="{% url 'store' %}{% if category_query %}?{{ category_query }}{% endif %}">All categories</a></li>
+    {% for category in categories %}
+    <li><a href="{% url 'store_by_category' category.slug %}{% if category_query %}?{{ category_query }}{% endif %}" {% if selected_category.pk == category.pk %}class="font-weight-bold" aria-current="true"{% endif %}>{{ category.name }}</a></li>
+    {% endfor %}
+    </ul>
+
+			</div> <!-- card-body.// -->
+		</div>
+	</article> <!-- filter-group  .// -->
+	<article class="filter-group">
+		<header class="card-header">
+			<a href="#" data-toggle="collapse" data-target="#collapse_4" aria-expanded="true" class="">
+				<i class="icon-control fa fa-chevron-down"></i>
+				<h6 class="title">Sizes </h6>
+			</a>
+		</header>
+		<div class="filter-content collapse show" id="collapse_4" style="">
+			<div class="card-body">
+			  <label class="checkbox-btn">
+			    <input type="checkbox">
+			    <span class="btn btn-light"> XS </span>
+			  </label>
+
+			  <label class="checkbox-btn">
+			    <input type="checkbox">
+			    <span class="btn btn-light"> SM </span>
+			  </label>
+
+			  <label class="checkbox-btn">
+			    <input type="checkbox">
+			    <span class="btn btn-light"> LG </span>
+			  </label>
+
+			  <label class="checkbox-btn">
+			    <input type="checkbox">
+			    <span class="btn btn-light"> XXL </span>
+			  </label>
+		</div><!-- card-body.// -->
+		</div>
+	</article> <!-- filter-group .// -->
+	
+	<article class="filter-group">
+		<header class="card-header">
+			<a href="#" data-toggle="collapse" data-target="#collapse_3" aria-expanded="true" class="">
+				<i class="icon-control fa fa-chevron-down"></i>
+				<h6 class="title">Price range </h6>
+			</a>
+		</header>
+		<div class="filter-content collapse show" id="collapse_3" style="">
+			<div class="card-body">
+				
+                <form method="get" action="{{ request.path }}">
+                    <input type="hidden" name="per_page" value="{{ per_page }}">
+                    {% if keyword %}<input type="hidden" name="keyword" value="{{ keyword }}">{% endif %}
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label for="min-price">Min</label>
+                            <input id="min-price" class="form-control" name="min_price" type="number" min="0" max="99999999.99" step="0.01" placeholder="$0" value="{{ min_price }}">
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="max-price">Max</label>
+                            <input id="max-price" class="form-control" name="max_price" type="number" min="0" max="99999999.99" step="0.01" placeholder="Any" value="{{ max_price }}">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-block btn-primary">Apply</button>
+                </form>
+			</div><!-- card-body.// -->
+		</div>
+	</article> <!-- filter-group .// -->
+	
+</div> <!-- card.// -->
+
+	</aside> <!-- col.// -->
+	<main class="col-md-9">
+
+<header class="border-bottom mb-4 pb-3">
+		<div class="form-inline">
+			<span class="mr-md-auto">{{ count }} Items found </span>
+            <form method="get" action="{{ request.path }}" class="form-inline mt-2 mt-md-0">
+                {% for key, value in page_size_filters %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+                <label for="per-page" class="mr-2">Products per page</label>
+                <select id="per-page" name="per_page" class="form-control mr-2">
+                    {% for size in per_page_options %}<option value="{{ size }}" {% if size == per_page %}selected{% endif %}>{{ size }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline-primary">Apply</button>
+            </form>
+		</div>
+</header><!-- sect-heading -->
+
+<div class="row">
+{% for product in products %}
+    <div class="col-md-4">
+        <figure class="card card-product-grid">
+            <a class="img-wrap" href="{% url 'product_detail' product.id %}">
+                <img src="{{ product.image_url }}" alt="{{ product.name }}">
+            </a>
+            <figcaption class="info-wrap">
+                <div class="fix-height">
+                    <a href="{% url 'product_detail' product.id %}" class="title">{{ product.name }}</a>
+                    <div class="price-wrap mt-2"><span class="price">${{ product.price }}</span></div>
+                </div>
+                <a href="{% url 'product_detail' product.id %}" class="btn btn-block btn-outline-primary mb-2">View details</a>
+                <form method="post" action="{% url 'add_cart' product.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-block btn-primary" {% if product.remaining_stock == 0 %}disabled{% endif %}>
+                        {% if product.stock == 0 %}Out of stock{% elif product.remaining_stock == 0 %}Stock limit reached{% else %}<i class="fa fa-shopping-cart"></i> Add to Cart{% endif %}
+                    </button>
+                </form>
+                <small class="text-muted d-block">Stock: {{ product.remaining_stock }} available to add</small>
+                {% if product.cart_quantity %}<small class="text-muted d-block">In your cart: {{ product.cart_quantity }}</small>{% endif %}
+            </figcaption>
+        </figure>
+    </div>
+{% empty %}
+        <div class="col-12">
+        {% if price_errors %}<p>Correct the price range to see products.</p>
+        {% elif is_search %}<h3>No Result{% if keyword %} for '{{ keyword }}'{% endif %}</h3><p>Try another keyword or adjust the price range.</p>
+        {% else %}<p>No products found{% if min_price or max_price %} in this price range{% endif %}.</p>{% endif %}
+    </div>
+{% endfor %}
+</div> <!-- row end.// -->
+
+
+{% if products.has_other_pages %}
+<nav class="mt-4" aria-label="Store pagination">
+    <ul class="pagination justify-content-center">
+        {% if products.has_previous %}
+        <li class="page-item"><a class="page-link" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ products.previous_page_number }}">Previous</a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+        {% endif %}
+
+        {% for number in products.paginator.page_range %}
+        {% if products.number == number %}
+        <li class="page-item active" aria-current="page"><span class="page-link">{{ number }}</span></li>
+        {% else %}
+        <li class="page-item"><a class="page-link" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ number }}">{{ number }}</a></li>
+        {% endif %}
+        {% endfor %}
+
+        {% if products.has_next %}
+        <li class="page-item"><a class="page-link" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ products.next_page_number }}">Next</a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Next</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+	</main> <!-- col.// -->
+
+</div>
+
+</div> <!-- container .//  -->
+</section>
+<!-- ========================= SECTION CONTENT END// ========================= -->
+
+
+{% endblock %}
