@@ -3,8 +3,25 @@ from decimal import Decimal, InvalidOperation
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
+from django.templatetags.static import static
 from carts.models import CartItem
 from .models import Category, Product
+
+
+_DEMO_GALLERY = {
+    '1.jpg': [('1-polo-a.jpg', 'Blue polo shirt, first view'), ('1-polo-b.jpg', 'Blue polo shirt, alternate view')],
+    '2.jpg': [('2-jacket-a.jpg', 'Brown hooded jacket, first view'), ('2-jacket-b.jpg', 'Brown hooded jacket, alternate view')],
+    '3.jpg': [('3-shorts-a.jpg', 'Blue denim shorts, first view'), ('3-shorts-b.jpg', 'Blue denim shorts, alternate view')],
+    '4.jpg': [('4-backpack-a.jpg', 'Blue backpack, first view'), ('4-backpack-b.jpg', 'Blue backpack, alternate view')],
+    '5.jpg': [('5-sleeve-a.jpg', 'Brown laptop sleeve, first view'), ('5-sleeve-b.jpg', 'Brown laptop sleeve, alternate view')],
+    '6.jpg': [('6-armchair-a.jpg', 'Grey armchair, first view'), ('6-armchair-b.jpg', 'Grey armchair, alternate view')],
+    '7.jpg': [('7-watch-a.jpg', 'Black smartwatch, first view'), ('7-watch-b.jpg', 'Black smartwatch, alternate view')],
+    '8.jpg': [('8-earbuds-a.jpg', 'White wireless earbuds, first view'), ('8-earbuds-b.jpg', 'White wireless earbuds, alternate view')],
+    '9.jpg': [('9-headphones-a.jpg', 'Black over-ear headphones, first view'), ('9-headphones-b.jpg', 'Black over-ear headphones, alternate view')],
+    '10.jpg': [('10-thermostat-a.jpg', 'Digital thermostat, first view'), ('10-thermostat-b.jpg', 'Digital thermostat, alternate view')],
+    '11.jpg': [('11-action-camera-a.jpg', 'Action camera, first view'), ('11-action-camera-b.jpg', 'Action camera, alternate view')],
+    '12.jpg': [('12-sneakers-a.jpg', 'Blue high-top sneakers, first view'), ('12-sneakers-b.jpg', 'Blue high-top sneakers, alternate view')],
+}
 
 
 def _render_store(request, category_slug=None, is_search=False):
@@ -114,6 +131,10 @@ def product_detail(request, product_id):
     product.cart_quantity = quantity
     product.remaining_stock = max(product.stock - quantity, 0)
     gallery_images = [{'url': product.image_url, 'alt': product.name}]
+    gallery_images.extend(
+        {'url': static(f'images/items/gallery/{filename}'), 'alt': alt}
+        for filename, alt in _DEMO_GALLERY.get(product.image, ())
+    )
     gallery_images.extend(
         {'url': photo.image.url, 'alt': photo.caption or product.name}
         for photo in product.additional_images.all()

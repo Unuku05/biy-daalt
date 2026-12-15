@@ -36,9 +36,11 @@ items decreases this counter; decreasing or removing cart items restores it.
 At zero, Add to Cart is disabled. Product inventory is unchanged by cart actions.
 
 In Django admin, open Products and upload the Main image alongside the description.
-Three Additional product image rows are ready for uploads, for up to four photos
-per product including the main image. Add optional captions and set their display
-order with Position. Details pages show selectable thumbnails;
+Each demo product includes two bundled Unsplash gallery photos, so its detail page
+shows three images by default (the main image and two gallery views). Three
+Additional product image rows are available for up to three more uploads, with
+optional captions and display order. Photo credits and source pages are listed in
+`static/images/items/gallery/SOURCES.md`. Details pages show selectable thumbnails;
 hover over the large photo to zoom and move the pointer to inspect it. Tap or
 use Enter/Space to toggle zoom on touchscreens or with a keyboard. Escape exits
 zoom. Uploaded main photos also appear in store listings and the cart. Existing
