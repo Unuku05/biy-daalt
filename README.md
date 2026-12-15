@@ -36,8 +36,9 @@ items decreases this counter; decreasing or removing cart items restores it.
 At zero, Add to Cart is disabled. Product inventory is unchanged by cart actions.
 
 In Django admin, open Products and upload the Main image alongside the description.
-Use the Additional images rows to upload more photos, add optional captions, and
-set their display order with Position. Details pages show selectable thumbnails;
+Three Additional product image rows are ready for uploads, for up to four photos
+per product including the main image. Add optional captions and set their display
+order with Position. Details pages show selectable thumbnails;
 hover over the large photo to zoom and move the pointer to inspect it. Tap or
 use Enter/Space to toggle zoom on touchscreens or with a keyboard. Escape exits
 zoom. Uploaded main photos also appear in store listings and the cart. Existing
